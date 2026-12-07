@@ -1,14 +1,21 @@
+use itertools::Itertools;
 use regex::Regex;
 use std::collections::HashMap;
 use z3::Solver;
 use z3::ast::Real;
 
-fn ensure_variable(label: &str, variables: &mut HashMap<String, (Real, Real)>) {
-    if !variables.contains_key(label) {
-        let x = Real::fresh_const(format!("{label}_x").as_str());
-        let y = Real::fresh_const(format!("{label}_y").as_str());
-        variables.insert(label.to_string(), (x, y));
+fn ensure_variables<'a>(
+    labels: Vec<&str>,
+    variables: &'a mut HashMap<String, (Real, Real)>,
+) -> Vec<&'a (Real, Real)> {
+    for &label in labels.iter() {
+        if !variables.contains_key(label) {
+            let x = Real::fresh_const(format!("{label}_x").as_str());
+            let y = Real::fresh_const(format!("{label}_y").as_str());
+            variables.insert(label.to_string(), (x, y));
+        }
     }
+    labels.iter().map(|&label| &variables[label]).collect()
 }
 
 fn get_result(
@@ -41,8 +48,9 @@ fn parse_input(data: &str) -> (Solver, HashMap<String, (Real, Real)>) {
             let label = &capture["label"];
             let x = &capture["x"].parse::<i64>().unwrap();
             let y = &capture["y"].parse::<i64>().unwrap();
-            ensure_variable(label, &mut variables);
-            let (v_x, v_y) = &variables[label];
+            let (v_x, v_y) = ensure_variables(vec![label], &mut variables)
+                .first()
+                .unwrap();
             solver.assert(v_x.eq(Real::from_rational(*x, 1)));
             solver.assert(v_y.eq(Real::from_rational(*y, 1)));
         } else if line.contains("from") {
@@ -53,10 +61,10 @@ fn parse_input(data: &str) -> (Solver, HashMap<String, (Real, Real)>) {
             let dx = &capture["dx"].parse::<i64>().unwrap();
             let dy = &capture["dy"].parse::<i64>().unwrap();
             let b = &capture["b"];
-            ensure_variable(a, &mut variables);
-            ensure_variable(b, &mut variables);
-            let (a_x, a_y) = &variables[a];
-            let (b_x, b_y) = &variables[b];
+            let ((a_x, a_y), (b_x, b_y)) = ensure_variables(vec![a, b], &mut variables)
+                .iter()
+                .collect_tuple()
+                .unwrap();
             solver.assert(a_x.eq(b_x + Real::from_rational(*dx, 1)));
             solver.assert(a_y.eq(b_y + Real::from_rational(*dy, 1)));
         } else if line.contains("between") {
@@ -65,12 +73,11 @@ fn parse_input(data: &str) -> (Solver, HashMap<String, (Real, Real)>) {
             let a = &capture["a"];
             let b = &capture["b"];
             let c = &capture["c"];
-            ensure_variable(a, &mut variables);
-            ensure_variable(b, &mut variables);
-            ensure_variable(c, &mut variables);
-            let (a_x, a_y) = &variables[a];
-            let (b_x, b_y) = &variables[b];
-            let (c_x, c_y) = &variables[c];
+            let ((a_x, a_y), (b_x, b_y), (c_x, c_y)) =
+                ensure_variables(vec![a, b, c], &mut variables)
+                    .iter()
+                    .collect_tuple()
+                    .unwrap();
             solver.assert(a_x.eq(b_x + (c_x - b_x).div(Real::from_rational(2, 1))));
             solver.assert(a_y.eq(b_y + (c_y - b_y).div(Real::from_rational(2, 1))));
         }
