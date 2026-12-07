@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 
 struct Graph {
     neighbours: HashMap<usize, Vec<usize>>,
+    known_distances: HashMap<usize, HashMap<usize, usize>>,
 }
 impl Graph {
     fn new(data: &str) -> Self {
@@ -25,31 +26,37 @@ impl Graph {
                 neighbours.get_mut(&other).unwrap().push(source);
             }
         }
-        Self { neighbours }
+        Self {
+            neighbours,
+            known_distances: HashMap::new(),
+        }
     }
 
-    fn distances(&self, source: &usize) -> HashMap<usize, usize> {
-        // bellman-ford
-        let mut distances = HashMap::new();
-        distances.insert(*source, 0);
-        let mut changes = true;
-        for _ in 0..self.neighbours.len() {
-            if !changes {
-                break;
-            }
-            changes = false;
-            for (v, us) in self.neighbours.iter() {
-                for u in us {
-                    if distances.contains_key(u) {
-                        if !distances.contains_key(v) || distances[u] + 1 < distances[v] {
-                            distances.insert(*v, distances[u] + 1);
-                            changes = true;
+    fn distances(&mut self, source: &usize) -> &HashMap<usize, usize> {
+        if !self.known_distances.contains_key(source) {
+            // bellman-ford
+            let mut distances = HashMap::new();
+            distances.insert(*source, 0);
+            let mut changes = true;
+            for _ in 0..self.neighbours.len() {
+                if !changes {
+                    break;
+                }
+                changes = false;
+                for (v, us) in self.neighbours.iter() {
+                    for u in us {
+                        if distances.contains_key(u) {
+                            if !distances.contains_key(v) || distances[u] + 1 < distances[v] {
+                                distances.insert(*v, distances[u] + 1);
+                                changes = true;
+                            }
                         }
                     }
                 }
             }
+            self.known_distances.insert(*source, distances);
         }
-        distances
+        &self.known_distances[source]
     }
 
     fn corners(&self) -> Vec<usize> {
@@ -75,21 +82,57 @@ fn possible_coords_at_distance(x: i64, y: i64, distance: usize) -> HashSet<(usiz
     }
     result
 }
-fn part2(graph: &Graph) -> Vec<(usize, usize)> {
-    let target = 2026;
-    let distances = graph.distances(&target);
-    let a = possible_coords_at_distance(47, 30, distances[&1]);
-    let b = possible_coords_at_distance(29, 59, distances[&2]);
-    let c = possible_coords_at_distance(56, 35, distances[&3]);
-    let ab: HashSet<(usize, usize)> = a.intersection(&b).cloned().collect();
-    let abc = ab.intersection(&c);
-    abc.cloned().collect()
+
+fn find_unique_coords_for(
+    graph: &mut Graph,
+    target: &usize,
+    known: &Vec<((usize, usize), usize)>,
+) -> Option<(usize, usize)> {
+    let distances = graph.distances(target);
+    let options = known
+        .iter()
+        .map(|((x, y), v)| possible_coords_at_distance(*x as i64, *y as i64, distances[v]))
+        .reduce(|a, b| a.intersection(&b).copied().collect())
+        .unwrap();
+    if options.len() == 1 {
+        options.iter().next().cloned()
+    } else {
+        None
+    }
 }
-fn part1(graph: &Graph) -> usize {
+
+fn part2(graph: &mut Graph) -> (usize, usize) {
+    let mut known = vec![((47, 30), 1), ((29, 59), 2), ((56, 35), 3)];
+    let mut done = HashSet::new();
+    done.insert(1);
+    done.insert(2);
+    done.insert(3);
+    let to_check = graph.neighbours.keys().cloned().collect_vec();
+    loop {
+        for v in to_check.iter() {
+            if !done.contains(v) {
+                let coords = find_unique_coords_for(graph, v, &known);
+                match coords {
+                    Some(c) => {
+                        if v == &2026 {
+                            return c;
+                        } else {
+                            done.insert(*v);
+                            known.push((coords.unwrap(), *v));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+fn part1(graph: &mut Graph) -> usize {
     let corner_distances: Vec<HashMap<usize, usize>> = graph
         .corners()
         .iter()
-        .map(|&k| graph.distances(&k))
+        .map(|&k| graph.distances(&k).clone())
         .collect();
     for v in graph.neighbours.keys() {
         let middle = corner_distances
@@ -106,8 +149,7 @@ fn part1(graph: &Graph) -> usize {
 }
 pub fn solve() {
     let data = std::fs::read_to_string("6.txt").unwrap();
-    let graph = Graph::new(&data);
-    println!("{}", part1(&graph));
-    // yeah, I'm too lazy to make some weird complicated corner matching, just try all solutions
-    println!("{:?}", part2(&graph));
+    let mut graph = Graph::new(&data);
+    println!("{}", part1(&mut graph));
+    println!("{:?}", part2(&mut graph));
 }
