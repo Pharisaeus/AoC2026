@@ -1,7 +1,7 @@
 use itertools::Itertools;
 use std::collections::{HashMap, HashSet};
 
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq, Hash, Debug)]
 enum Direction {
     Up,
     Down,
@@ -28,7 +28,7 @@ impl Direction {
         }
     }
 }
-#[derive(PartialEq, Eq, Hash, Copy, Clone)]
+#[derive(PartialEq, Eq, Hash, Copy, Clone, Debug)]
 enum Wire {
     _F,          //F
     _7,          // 7
@@ -102,6 +102,7 @@ impl Wire {
     }
 }
 
+#[derive(Clone)]
 struct Graph {
     nodes: HashMap<(i64, i64), Wire>,
     width: i64,
@@ -118,6 +119,7 @@ impl Graph {
                 nodes.insert((row as i64, col as i64), Wire::new(&c));
             }
         }
+
         Self {
             nodes,
             width,
@@ -168,7 +170,8 @@ impl Graph {
         possible
     }
 
-    fn place_all_unique(&mut self) {
+    fn place_all_unique(&mut self) -> Vec<(i64, i64)> {
+        let mut all_placed = vec![];
         let mut to_visit = (0..self.height)
             .map(|i| (0..self.width).map(move |j| (i, j)))
             .flatten()
@@ -192,7 +195,9 @@ impl Graph {
                 .unique()
                 .filter(|key| self.nodes.contains_key(key))
                 .collect();
+            all_placed.extend(placed);
         }
+        all_placed
     }
 
     fn place_unique(&mut self, to_check: &Vec<(i64, i64)>) -> Vec<(i64, i64)> {
@@ -231,16 +236,110 @@ impl Graph {
         }
         result.join("\n")
     }
+
+    fn is_complete(&self) -> bool {
+        !self.nodes.iter().any(|(key, wire)| wire == &Wire::Damaged)
+    }
 }
 
 fn part1(graph: &mut Graph) -> i64 {
     graph.place_all_unique();
-    println!("{}", graph.to_string());
     graph.score()
+}
+
+fn has_no_short_cycles(graph: &Graph, seeds: &Vec<(i64, i64)>) -> bool {
+    let mut seen = HashSet::new();
+    let mut to_check = seeds.clone();
+    loop {
+        if to_check.is_empty() {
+            return true;
+        } else {
+            let current = to_check.pop().unwrap();
+            if !seen.contains(&current) {
+                seen.insert(current);
+                let wire = graph.nodes.get(&current).unwrap();
+                let mut complete_neighbors = 0;
+                for direction in wire.connection() {
+                    let (i, j) = current;
+                    let (dx, dy) = direction.shift();
+                    let neighbour_key = (i + dy, j + dx);
+                    let neighbour = graph.nodes.get(&neighbour_key).unwrap();
+                    if seen.contains(&neighbour_key) {
+                        complete_neighbors += 1;
+                    }
+                    if !seen.contains(&neighbour_key)
+                        && neighbour != &Wire::Damaged
+                        && neighbour != &Wire::Obstruction
+                    {
+                        to_check.push(neighbour_key);
+                    }
+                }
+                if complete_neighbors == 2 {
+                    // cycle, make sure it's actually long enough, there is 580 #
+                    if seen.len() < 140 * 140 - 580 {
+                        return false;
+                    } else {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn is_valid_move(graph: &Graph, (x, y): (i64, i64), test_move: &Wire) -> bool {
+    let mut graph_copy = graph.clone();
+    graph_copy.nodes.insert((x, y), *test_move);
+    let mut placed = graph_copy.place_all_unique();
+    placed.push((x, y));
+    has_no_short_cycles(&graph_copy, &placed)
+}
+
+fn part2(graph: &mut Graph) -> i64 {
+    // find empty cell
+    // if just one option then use that option
+    // if more options then:
+    // - clone the graph
+    // - set one option
+    // - propagate using place_all_unique()
+    // - bfs from the guessed location and check for cycles
+    // - if cycle but we're not done, then this is wrong
+    graph.place_all_unique();
+    loop {
+        let to_check: Vec<(i64, i64)> = graph
+            .nodes
+            .iter()
+            .filter(|&(_, wire)| wire == &Wire::Damaged)
+            .map(|(key, _)| *key)
+            .collect();
+        println!("{}", to_check.len());
+        if to_check.is_empty() {
+            return graph.score();
+        }
+        for (x, y) in to_check {
+            if graph.nodes[&(x, y)] == Wire::Damaged {
+                let possible_moves = graph.find_possible(x, y);
+                if possible_moves.len() == 1 {
+                    graph.nodes.insert((x, y), possible_moves[0]);
+                    graph.place_all_unique();
+                } else {
+                    let valid: Vec<&Wire> = possible_moves
+                        .iter()
+                        .filter(|wire| is_valid_move(graph, (x, y), wire))
+                        .collect();
+                    if valid.len() == 1 {
+                        graph.nodes.insert((x, y), *valid[0]);
+                        graph.place_all_unique();
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub fn solve() {
     let data = std::fs::read_to_string("9.txt").unwrap();
     let mut graph = Graph::new(&data);
     println!("Part1: {}", part1(&mut graph));
+    println!("Part2: {}", part2(&mut graph));
 }
