@@ -93,6 +93,7 @@ fn part1(data: &str) -> usize {
 
 pub fn solve() {
     let data = std::fs::read_to_string("4.txt").unwrap();
+    println!("Day 4");
     println!("Part 1: {}", part1(&data));
     println!("Part 2: {}", part2(&data));
 }

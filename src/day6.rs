@@ -150,6 +150,7 @@ fn part1(graph: &mut Graph) -> usize {
 pub fn solve() {
     let data = std::fs::read_to_string("6.txt").unwrap();
     let mut graph = Graph::new(&data);
-    println!("{}", part1(&mut graph));
-    println!("{:?}", part2(&mut graph));
+    println!("Day 6");
+    println!("Part 1: {}", part1(&mut graph));
+    println!("Part 2: {:?}", part2(&mut graph));
 }

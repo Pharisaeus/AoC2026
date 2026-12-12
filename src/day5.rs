@@ -38,13 +38,7 @@ impl Button for Replace {
         let display = m
             .display
             .iter()
-            .map(|c| {
-                if (c == &self.from) {
-                    self.to
-                } else {
-                    c.clone()
-                }
-            })
+            .map(|c| if c == &self.from { self.to } else { c.clone() })
             .collect();
         Microwave { display }
     }
@@ -181,6 +175,7 @@ fn part1(buttons: &Vec<Box<dyn Button>>) -> u64 {
 pub fn solve() {
     let data = std::fs::read_to_string("5.txt").unwrap();
     let commands = data.split(" ").map(|x| parse_button(x)).collect();
+    println!("Day 5");
     println!("Part 1: {}", part1(&commands));
     println!("Part 2: {}", part2(&commands));
 }

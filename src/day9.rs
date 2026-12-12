@@ -53,18 +53,6 @@ impl Wire {
             wtf => panic!("Unexpected {}", wtf),
         }
     }
-    fn to_char(&self) -> char {
-        match self {
-            Wire::_F => 'F',
-            Wire::_7 => '7',
-            Wire::_L => 'L',
-            Wire::_J => 'J',
-            Wire::_I => '|',
-            Wire::__ => '-',
-            Wire::Damaged => '.',
-            Wire::Obstruction => '#',
-        }
-    }
 
     fn value(&self) -> i64 {
         match self {
@@ -224,22 +212,6 @@ impl Graph {
         }
         total
     }
-
-    fn to_string(&self) -> String {
-        let mut result: Vec<String> = vec![];
-        for i in 0..self.height {
-            let mut row = vec![];
-            for j in 0..self.width {
-                row.push(self.nodes[&(i, j)].to_char());
-            }
-            result.push(row.iter().collect());
-        }
-        result.join("\n")
-    }
-
-    fn is_complete(&self) -> bool {
-        !self.nodes.iter().any(|(key, wire)| wire == &Wire::Damaged)
-    }
 }
 
 fn part1(graph: &mut Graph) -> i64 {
@@ -312,7 +284,6 @@ fn part2(graph: &mut Graph) -> i64 {
             .filter(|&(_, wire)| wire == &Wire::Damaged)
             .map(|(key, _)| *key)
             .collect();
-        println!("{}", to_check.len());
         if to_check.is_empty() {
             return graph.score();
         }
@@ -340,6 +311,7 @@ fn part2(graph: &mut Graph) -> i64 {
 pub fn solve() {
     let data = std::fs::read_to_string("9.txt").unwrap();
     let mut graph = Graph::new(&data);
-    println!("Part1: {}", part1(&mut graph));
-    println!("Part2: {}", part2(&mut graph));
+    println!("Day 9");
+    println!("Part 1: {}", part1(&mut graph));
+    println!("Part 2: {}", part2(&mut graph));
 }

@@ -95,11 +95,7 @@ impl Puzzle {
     }
 
     fn cost_from(&self, robots: &Vec<(i64, i64)>) -> i64 {
-        robots
-            .iter()
-            .map(|(key)| self.distances[key])
-            .max()
-            .unwrap()
+        robots.iter().map(|key| self.distances[key]).max().unwrap()
     }
 
     fn get(&self, x: &i64, y: &i64) -> char {
@@ -121,7 +117,7 @@ fn solve_part2(puzzle: &Puzzle) -> i64 {
     let mut queue = BinaryHeap::from([(-puzzle.cost_from(&robots), 0, robots)]);
     loop {
         if !queue.is_empty() {
-            let (cost, steps, robots) = queue.pop().unwrap();
+            let (_cost, steps, robots) = queue.pop().unwrap();
             // already considered this position
             if seen.contains(&robots) {
                 continue;
@@ -176,6 +172,7 @@ pub fn solve() {
         .split("\n\n")
         .map(|puzzle| Puzzle::new(puzzle))
         .collect();
-    println!("Part1: {}", part1(&puzzles));
-    println!("Part2: {}", part2(&puzzles));
+    println!("Day 10");
+    println!("Part 1: {}", part1(&puzzles));
+    println!("Part 2: {}", part2(&puzzles));
 }

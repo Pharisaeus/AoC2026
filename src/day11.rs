@@ -273,6 +273,7 @@ fn part1(equations: &Equations) -> i64 {
 pub fn solve() {
     let data = std::fs::read_to_string("11.txt").unwrap();
     let equations = Equations::new(&data);
+    println!("Day 11");
     println!("Part 1: {}", part1(&equations));
     println!("Part 2: {}", part2(&equations));
 }

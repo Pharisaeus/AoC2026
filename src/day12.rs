@@ -240,5 +240,6 @@ fn part1(rooms: &Rooms) -> i64 {
 pub fn solve() {
     let data = std::fs::read_to_string("12.txt").unwrap();
     let rooms = Rooms::new(&data);
-    println!("Part1: {}", part1(&rooms));
+    println!("Day 12");
+    println!("Part 1: {}", part1(&rooms));
 }

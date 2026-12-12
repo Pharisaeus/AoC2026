@@ -3,7 +3,6 @@ use std::cmp::Ordering;
 
 #[derive(Copy, Clone)]
 struct Color {
-    label: char,
     index: usize,
     order: usize,
 }
@@ -46,11 +45,7 @@ impl Color {
             &'o' => 5,
             &_ => panic!(),
         };
-        Self {
-            label: *label,
-            index,
-            order,
-        }
+        Self { index, order }
     }
     fn distance(&self, another: &Color) -> usize {
         let steps = (6 + another.index - self.index) % 6;
@@ -94,6 +89,7 @@ pub fn solve() {
     let mut full_input = "r".to_owned();
     full_input.push_str(&data);
     let moves = Moves::new(&full_input);
-    println!("{}", part1(&moves));
-    println!("{}", part2(&moves));
+    println!("Day 2");
+    println!("Part 1: {}", part1(&moves));
+    println!("Part 2: {}", part2(&moves));
 }

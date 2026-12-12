@@ -95,6 +95,7 @@ fn part1(solver: &Solver, variables: &HashMap<String, (Real, Real)>) -> (u64, u6
 pub fn solve() {
     let data = std::fs::read_to_string("7.txt").unwrap();
     let (solver, variables) = parse_input(&data);
-    println!("Part1: {:?}", part1(&solver, &variables));
-    println!("Part2: {:?}", part2(&solver, &variables));
+    println!("Day 7");
+    println!("Part 1: {:?}", part1(&solver, &variables));
+    println!("Part 2: {:?}", part2(&solver, &variables));
 }

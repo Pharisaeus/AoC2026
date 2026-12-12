@@ -95,6 +95,7 @@ fn part1(map: &Map) -> usize {
 pub fn solve() {
     let data = std::fs::read_to_string("3.txt").unwrap();
     let map = Map::new(&data);
+    println!("Day 3");
     println!("Part 1: {}", part1(&map));
     println!("Part 2: {}", part2(&map));
 }

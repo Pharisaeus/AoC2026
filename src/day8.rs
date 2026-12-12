@@ -72,8 +72,9 @@ fn password(seed: &Vec<char>, start: &usize, length: &usize) -> String {
 pub fn solve() {
     let data = std::fs::read_to_string("8.txt").unwrap();
     let (seed, start, length) = parse(&data);
-    println!("Part 1: {}", naive_expand(&seed, &start, &length));
-    println!("Part 1: {}", password(&seed, &start, &length));
+    println!("Day 8");
+    println!("Part 1 (naive): {}", naive_expand(&seed, &start, &length));
+    println!("Part 1 (fast): {}", password(&seed, &start, &length));
     println!(
         "Part 2: {}",
         password(&seed, &(start + 100000000000000), &length)
